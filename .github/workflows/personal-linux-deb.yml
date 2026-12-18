@@ -1,0 +1,73 @@
+name: Build personal Linux deb
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_version:
+        description: 'Confirm the complete Desktop version to package'
+        type: string
+        required: true
+        default: '0.3.0-rc.3'
+
+permissions:
+  contents: read
+
+env:
+  DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER: ${{ vars.DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER }}
+
+concurrency:
+  group: personal-linux-deb-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      BUILD_VERSION: ${{ inputs.build_version }}
+      DSH_TELEMETRY_DISABLED: '1'
+      DSH_GATE_CONCURRENCY: '1'
+      NODE_OPTIONS: --max-old-space-size=4096
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v5.0.0
+      - uses: actions/setup-node@v7.0.0
+        with:
+          node-version: '24.22.3'
+          cache: pnpm
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential cmake pkg-config python3 libx11-dev libxtst-dev \
+            libxkbfile-dev libsecret-1-dev libnss3 libgtk-3-0 libgbm1 \
+            libasound2t64 libxss1 libarchive-tools rpm
+      - run: pnpm install --frozen-lockfile --registry=https://registry.npmjs.org
+      - name: Test Debian configuration and workflow
+        run: pnpm exec vitest run apps/desktop/tests/installer-packaging.spec.ts scripts/ci-workflow.spec.ts
+      - name: Build local AppImage and Debian package
+        run: pnpm run package:desktop:linux:x64:local --build-version "$BUILD_VERSION"
+      - name: Verify Debian package and write checksums
+        working-directory: apps/desktop/.desktop-build/targets/linux-x64/unsigned-artifacts
+        run: |
+          set -euo pipefail
+          packages=(./*.deb)
+          test "${#packages[@]}" -eq 1
+          test -f "${packages[0]}"
+          test "$(dpkg-deb --field "${packages[0]}" Architecture)" = amd64
+          test "$(dpkg-deb --field "${packages[0]}" Package)" = deepseek-harness
+          dpkg-deb --info "${packages[0]}"
+          dpkg-deb --contents "${packages[0]}" > "$RUNNER_TEMP/deb-contents.txt"
+          grep -F '/resources/app.asar' "$RUNNER_TEMP/deb-contents.txt"
+          sha256sum ./*.deb > SHA256SUMS
+      - name: Upload Debian package
+        uses: actions/upload-artifact@v7.0.1
+        with:
+          name: deepseek-harness-linux-deb-amd64
+          path: |
+            apps/desktop/.desktop-build/targets/linux-x64/unsigned-artifacts/*.deb
+            apps/desktop/.desktop-build/targets/linux-x64/unsigned-artifacts/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 14

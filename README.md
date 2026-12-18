@@ -2,6 +2,8 @@
 
 English | [中文](README.zh.md)
 
+This is luskyle's personal development copy of DeepSeek Harness v0.3.0-rc.3, not an official DeepSeek distribution. See [personal Linux Debian builds](apps/desktop/packaging/README.md#personal-linux-debian-builds) for local builds and the manual GitHub Actions workflow.
+
 DeepSeek Harness (`dsh`) is an open-source agent harness developed by [DeepSeek AI](https://deepseek.com).
 
 It is built on an **everything-is-a-plugin** architecture and powered by [Cordis](https://github.com/cordiverse/cordis), whose design is described in [_A Programming Paradigm for Spatiotemporal Composability_](https://arxiv.org/abs/2608.25512).

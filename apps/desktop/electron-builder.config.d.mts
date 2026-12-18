@@ -10,7 +10,7 @@ export interface DesktopElectronBuilderConfig {
     readonly output: string
   }
   readonly files: readonly [...string[], { readonly from: string, readonly to: 'dsh', readonly filter: readonly ['**/*'] }, { readonly from: string, readonly to: 'dsh/node_modules', readonly filter: readonly ['**/*'] }]
-  readonly extraMetadata: { readonly dshDesktopAppId: string }
+  readonly extraMetadata: { readonly dshDesktopAppId: string; readonly homepage?: string }
   readonly asarUnpack: readonly string[]
   readonly extraResources: readonly { readonly from: string, readonly to: 'runtime' | 'icon.png' | 'tray.ico' }[]
   readonly mac: {
@@ -37,6 +37,15 @@ export interface DesktopElectronBuilderConfig {
       readonly sign: ((configuration: { path: string, hash: string, isNest: boolean }) => Promise<void>) | undefined
       readonly signingHashAlgorithms: readonly string[]
     }
+  }
+  readonly linux: {
+    readonly executableName: string
+    readonly executableArgs: readonly string[]
+    readonly target: readonly ('AppImage' | 'deb')[]
+  }
+  readonly deb: {
+    readonly packageName: string
+    readonly maintainer: string
   }
   readonly nsis: {
     readonly uninstallDisplayName: '${productName}'

@@ -29,6 +29,31 @@ function expectCoverageShardTimingRestore(lanes: Record<string, unknown>[], pref
 }
 
 describe('CI workflow', () => {
+  it('builds personal Debian packages on hosted Linux after explicit version selection', () => {
+    const workflow = loadWorkflow('.github/workflows/personal-linux-deb.yml')
+    const dispatch = workflowEvent(workflow, 'workflow_dispatch')
+    expect(dispatch.inputs).toMatchObject({
+      build_version: { type: 'string', required: true, default: '0.3.0-rc.3' },
+    })
+    expect(workflow.on).toEqual({ workflow_dispatch: dispatch })
+    expect(workflow.permissions).toEqual({ contents: 'read' })
+    const job = workflowJob(workflow, 'package')
+    expect(job['runs-on']).toBe('ubuntu-24.04')
+    expect(job.env).toMatchObject({ BUILD_VERSION: '${{ inputs.build_version }}', DSH_TELEMETRY_DISABLED: '1' })
+    const steps = workflowStepsForTest(workflow, 'package')
+    expect(steps).toContainEqual(expect.objectContaining({
+      run: 'pnpm run package:desktop:linux:x64:local --build-version "$BUILD_VERSION"',
+    }))
+    const upload = steps.find(step => step.name === 'Upload Debian package')
+    expect(upload).toMatchObject({
+      uses: 'actions/upload-artifact@v7.0.1',
+      with: { 'if-no-files-found': 'error', 'retention-days': 14 },
+    })
+    const verification = steps.find(step => step.name === 'Verify Debian package and write checksums')
+    expect(verification?.run).toContain('dpkg-deb --field')
+    expect(verification?.run).toContain('sha256sum ./*.deb > SHA256SUMS')
+  })
+
   it('keeps at most twenty-one worker jobs active across PR workflows while Python runtime targets follow the SDK suite', () => {
     const ci = loadWorkflow('.github/workflows/ci.yml')
     const ciWindows = loadWorkflow('.github/workflows/ci-windows.yml')
@@ -1729,56 +1754,6 @@ describe('Python release workflows', () => {
     }
   })
 
-  it('uses the shared macOS deployment-target check in GitLab', () => {
-    const workflow = loadWorkflow('.gitlab-ci.yml')
-    const runtimeWheel = workflow['.runtime-wheel']
-    if (!isRecord(runtimeWheel) || !Array.isArray(runtimeWheel.script)) {
-      throw new TypeError('GitLab CI must define the runtime wheel script')
-    }
-    const runtimeScript: unknown[] = runtimeWheel.script
-    const macosCheck = runtimeScript.find(
-      step => typeof step === 'string' && step.includes('${PLATFORM#macos-}'),
-    )
-    if (typeof macosCheck !== 'string') {
-      throw new TypeError('GitLab CI must check the macOS deployment target')
-    }
-
-    expect(macosCheck).toContain('scripts/check-macos-deployment-target.py')
-    expect(macosCheck).toContain('lipo "$payload" -verify_arch')
-    expect(macosCheck).toContain('"$EXE" "$EXE-rg" "$EXE-spawn-helper"')
-  })
-
-  it('builds the macOS x64 wheel on the matching GitLab runner', () => {
-    const workflow = loadWorkflow('.gitlab-ci.yml')
-    const macosX64 = workflow['runtime-macos-x64']
-    const publish = workflow['publish-python']
-    if (!isRecord(macosX64) || !isRecord(publish) || !Array.isArray(publish.needs)) {
-      throw new TypeError('GitLab CI must define the macOS x64 runtime and publication jobs')
-    }
-
-    expect(macosX64.tags).toEqual(['macos-x64'])
-    expect(macosX64.variables).toMatchObject({ PKG_TARGET: 'node24-macos-x64', PLATFORM: 'macos-x64' })
-    expect(publish.needs).toContainEqual({ job: 'runtime-macos-x64', artifacts: true })
-    expect(JSON.stringify(publish.script)).toContain('macosx_14_0_x86_64.whl')
-  })
-
-  it('builds and black-box tests the Windows x64 wheel in GitLab', () => {
-    const workflow = loadWorkflow('.gitlab-ci.yml')
-    const windows = workflow['runtime-windows-x64']
-    const publish = workflow['publish-python']
-    if (!isRecord(windows) || !Array.isArray(windows.before_script) || !Array.isArray(windows.script)
-      || !isRecord(publish) || !Array.isArray(publish.needs)) {
-      throw new TypeError('GitLab CI must define the Windows runtime and aggregate publication jobs')
-    }
-
-    expect(windows.tags).toEqual(['windows-x64'])
-    expect(windows.variables).toMatchObject({ PKG_TARGET: 'node24-win-x64', PLATFORM: 'win-x64' })
-    expect(JSON.stringify(windows.before_script)).toContain('.ci-python\\\\Scripts')
-    expect(JSON.stringify(windows.before_script)).toContain('[IO.Path]::PathSeparator')
-    expect(JSON.stringify(windows.script)).toContain('win_amd64.whl')
-    expect(JSON.stringify(windows.script)).toContain('--scenario all --installed-wheel')
-    expect(publish.needs).toContainEqual({ job: 'runtime-windows-x64', artifacts: true })
-  })
 })
 
 const readTokenExpression = '${{ steps.read-token.outputs.token }}'

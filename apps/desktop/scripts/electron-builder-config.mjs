@@ -61,6 +61,7 @@ export function createElectronBuilderConfig(
     throw new Error('desktop package: DSH_DESKTOP_UNSIGNED must be 0 or 1')
   }
   const unsigned = env.DSH_DESKTOP_UNSIGNED === '1'
+  const localLinuxPackage = resolvedPlatform === 'linux' && unsigned
   const skipNotarization = env.DSH_DESKTOP_MACOS_SKIP_NOTARIZATION === '1'
   if (env.DSH_DESKTOP_MACOS_SKIP_NOTARIZATION !== undefined && !['0', '1'].includes(env.DSH_DESKTOP_MACOS_SKIP_NOTARIZATION)) {
     throw new Error('desktop package: DSH_DESKTOP_MACOS_SKIP_NOTARIZATION must be 0 or 1')
@@ -119,6 +120,7 @@ export function createElectronBuilderConfig(
     appId,
     protocols: [{ name: 'DeepSeek Harness', schemes: ['dsh'] }],
     extraMetadata: {
+      ...(localLinuxPackage ? { homepage: 'https://github.com/luskyle/deepseek-harness' } : {}),
       dshDesktopAppId: appId,
       dshDesktopUpdateChannel: update?.channel ?? resolveDesktopUpdateChannel(env),
       ...(policy === undefined ? {} : { dshMandatoryUpdatePolicy: policy }),
@@ -271,7 +273,11 @@ export function createElectronBuilderConfig(
       executableArgs: [],
       icon: fileURLToPath(new URL('../resources/icon-windows.png', import.meta.url)),
       category: 'Development',
-      target: ['AppImage'],
+      target: localLinuxPackage ? ['AppImage', 'deb'] : ['AppImage'],
+    },
+    deb: {
+      packageName: 'deepseek-harness',
+      maintainer: 'luskyle <24622931+luskyle@users.noreply.github.com>',
     },
     nsis: {
       uninstallDisplayName: '${productName}',

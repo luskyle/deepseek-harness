@@ -13,6 +13,7 @@ description: "在本地或 Windows、macOS 或 Linux 的 GitHub Actions 工作�
 ## 目录
 
 - [选择打包方式](#choose-a-build)
+- [个人 Linux Debian 构建](#personal-linux-debian-builds)
 - [发布版本](#release-versions)
 - [配置与本地构建](#configuration-and-local-builds)
 - [Linux runner 虚拟机运维](#linux-runner-vm)
@@ -39,6 +40,22 @@ description: "在本地或 Windows、macOS 或 Linux 的 GitHub Actions 工作�
 为 Linux x64 Actions 工作流在 `DESKTOP_PUBLISH_RUNNERS` 中将 runner 名称映射到 `dsh-linux-package`和 `linux-x64`。在 runner 上安装 `zip`。手动运行时选择分支，填写专用的 32 位小写十六进制测试 release ID。工作流构建 test/nightly 包并在原机器留存。保留前会核对完成记录中的干净源码提交，以及 `nightly-linux.yml` 指定版本的 AppImage 大小和 SHA-512。
 
 将 `DSH_DESKTOP_PACKAGE_CACHE_DIR` 设为绝对构建缓存目录以跨 checkout 复用；详见[缓存配置与生命周期](#desktop-runtime-preparation)。
+
+<a id="personal-linux-debian-builds"></a>
+
+## 个人 Linux Debian 构建
+
+个人开发仓库为未签名 Linux x64 构建增加 Debian 产物，同时保留 AppImage。Debian 包名为 `deepseek-harness`，维护者使用 luskyle 的 GitHub no-reply 地址，并保留上游许可证与署名。官方 AppImage 发布目标保持不变。
+
+确认完整构建版本号并安装锁定依赖后，在仓库根目录运行：
+
+```sh
+pnpm run package:desktop:linux:x64:local --build-version 0.3.0-rc.3
+```
+
+产物写入 `apps/desktop/.desktop-build/targets/linux-x64/unsigned-artifacts/`。这些本地包不配置自动更新源；修改源码后需要重新构建并安装新包。
+
+在个人仓库的 Actions 页选择 **Build personal Linux deb**，点击 **Run workflow** 并确认 `build_version`。[工作流](../../../.github/workflows/personal-linux-deb.yml)使用 GitHub 托管的 Ubuntu runner，不需要上游签名、发布凭据或自托管 runner 配置。产物包含 `.deb` 和 `SHA256SUMS`，保留 14 天。继承的上游工作流在本仓库的 GitHub 设置中禁用。
 
 <a id="release-versions"></a>
 

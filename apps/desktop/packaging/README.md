@@ -13,6 +13,7 @@ Build Desktop installers locally or through GitHub Actions on Windows, macOS, or
 ## Table of Contents
 
 - [Choose a build path](#choose-a-build)
+- [Personal Linux Debian builds](#personal-linux-debian-builds)
 - [Release versions](#release-versions)
 - [Configuration and local builds](#configuration-and-local-builds)
 - [Linux runner VM operations](#linux-runner-vm)
@@ -39,6 +40,22 @@ On Ubuntu x64, copy the [Linux preset examples](../config/linux-packaging/) to a
 For the Linux x64 Actions workflow, map the runner name to `dsh-linux-package` and `linux-x64` in `DESKTOP_PUBLISH_RUNNERS`. Install `zip` on the runner. Dispatch the selected branch with a dedicated 32-character lowercase hexadecimal test release ID. The workflow builds test/nightly and retains the package on that machine. It verifies the clean source commit in the completion record and the size and SHA-512 of the versioned AppImage named by `nightly-linux.yml`.
 
 Set `DSH_DESKTOP_PACKAGE_CACHE_DIR` to an absolute build-cache directory for reuse across checkouts; see [cache configuration and lifecycle](#desktop-runtime-preparation).
+
+<a id="personal-linux-debian-builds"></a>
+
+## Personal Linux Debian builds
+
+The personal development repository adds Debian output to unsigned Linux x64 builds, alongside AppImage. The Debian package is named `deepseek-harness`, uses luskyle's GitHub no-reply address as maintainer, and retains the upstream license and attribution. Official AppImage release targets are unchanged.
+
+After confirming the complete build version, run the following command from the repository root with locked dependencies installed:
+
+```sh
+pnpm run package:desktop:linux:x64:local --build-version 0.3.0-rc.3
+```
+
+Outputs are written to `apps/desktop/.desktop-build/targets/linux-x64/unsigned-artifacts/`. These local packages do not configure an automatic update feed; rebuild and install a new package after modifying the source.
+
+In the personal repository's Actions tab, select **Build personal Linux deb**, choose **Run workflow**, and confirm `build_version`. The [workflow](../../../.github/workflows/personal-linux-deb.yml) uses a GitHub-hosted Ubuntu runner without the upstream signing, publication, or self-hosted-runner configuration. Its artifact contains the `.deb` and `SHA256SUMS`, retained for 14 days. The inherited upstream workflows are disabled in this repository's GitHub settings.
 
 <a id="release-versions"></a>
 

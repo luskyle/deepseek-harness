@@ -2,6 +2,8 @@
 
 [English](README.md) | 中文
 
+这是 luskyle 基于 DeepSeek Harness v0.3.0-rc.3 的个人开发副本，并非 DeepSeek 官方发行版。本地构建与手动 GitHub Actions 工作流见[个人 Linux Debian 构建](apps/desktop/packaging/README.zh.md#personal-linux-debian-builds)。
+
 DeepSeek Harness（`dsh`）是由 [DeepSeek AI](https://deepseek.com) 开发的开源 agent harness（智能体框架）。
 
 它构建于**一切皆插件**的架构之上，由 [Cordis](https://github.com/cordiverse/cordis) 驱动，其设计参见论文 [_A Programming Paradigm for Spatiotemporal Composability_](https://arxiv.org/abs/2608.25512)。
